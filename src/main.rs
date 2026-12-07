@@ -1,164 +1,154 @@
-//! SigmaOS-bootloader-theme — CLI over the persistent theme store.
+//! SigmaOS-bootloader-theme — GRUB2 theme.txt manager.
 //!
 //! Commands:
-//!   theme add <id> <name> [kind] [detail]
-//!   theme list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
+//!   create <name> [--image P] [--title-color C] [--message-color C]
+//!          [--terminal-font F] [--terminal-box B] [--icons-dir D]
+//!   show <name>
+//!   list
+//!   delete <name>
+//!   render <name>                     print theme.txt
+//!   make-font <name> <ttf> [size]     grub-mkfont → pf2 in theme dir
 //!
-//! Store location: `--store PATH`, `$SIGMAOS_BOOTLOADER_THEME_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/bootloader-theme.db`.
+//! Themes dir: $SIGMAOS_GRUB_THEMES or /boot/grub/themes.
 
-use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use bootloader_theme::{BootloaderTheme, Event, Theme};
+use bootloader_theme::{self as bt, Color, Theme};
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
-    eprintln!("sigmaos-bootloader-theme: {msg}");
-    ExitCode::FAILURE
+    eprintln!("sigmaos-grub-theme: {msg}");
+    ExitCode::from(1)
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-bootloader-theme [--store PATH] <command>\n\
-         \n\
-         commands:\n\
-         \x20 theme add <id> <name> [kind] [detail]\n\
-         \x20 theme list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
-    );
-    std::process::exit(2);
+fn usage() -> ExitCode {
+    eprintln!("usage: sigmaos-grub-theme <create|show|list|delete|render|make-font> ...");
+    ExitCode::from(2)
 }
 
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_BOOTLOADER_THEME_STORE")
-        .map(PathBuf::from)
-        .ok()
+fn flag(args: &[String], name: &str) -> Option<String> {
+    args.iter()
+        .position(|a| a == name)
+        .and_then(|i| args.get(i + 1))
+        .cloned()
         .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/bootloader-theme.db"))
+            args.iter()
+                .find_map(|a| a.strip_prefix(&format!("{name}=")).map(|v| v.to_string()))
         })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/bootloader-theme.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("bootloader-theme.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
-    }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
+    let Some(cmd) = args.first() else {
+        return usage();
     };
-    let mut store = match BootloaderTheme::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "theme" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_theme(Theme {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+    match cmd.as_str() {
+        "create" => {
+            let Some(name) = args.get(1) else {
+                return usage();
+            };
+            let mut t = Theme {
+                name: name.clone(),
+                ..Theme::default()
+            };
+            if let Some(v) = flag(&args, "--image") {
+                t.desktop_image = Some(v);
+            }
+            if let Some(v) = flag(&args, "--title-color") {
+                match Color::parse(&v) {
+                    Some(c) => t.title_color = Some(c),
+                    None => return fail(format!("bad color {v}")),
                 }
             }
-            Some("list") => {
-                for it in store.themes() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
+            if let Some(v) = flag(&args, "--message-color") {
+                match Color::parse(&v) {
+                    Some(c) => t.message_color = Some(c),
+                    None => return fail(format!("bad color {v}")),
                 }
             }
-            _ => usage(),
+            if let Some(v) = flag(&args, "--terminal-font") {
+                t.terminal_font = Some(v);
+            }
+            if let Some(v) = flag(&args, "--terminal-box") {
+                t.terminal_box = Some(v);
+            }
+            if let Some(v) = flag(&args, "--icons-dir") {
+                t.icons_dir = Some(v);
+            }
+            match bt::install(&t) {
+                Ok(p) => {
+                    println!("installed {} -> {}", name, p.display());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(format!("install failed: {e}")),
+            }
+        }
+        "show" => {
+            let Some(name) = args.get(1) else {
+                return usage();
+            };
+            match bt::load(name) {
+                Ok(t) => {
+                    println!("name: {}", t.name);
+                    if let Some(i) = &t.desktop_image {
+                        println!("desktop-image: {i}");
+                    }
+                    if let Some(c) = &t.title_color {
+                        println!("title-text-color: {}", c.render());
+                    }
+                    if let Some(f) = &t.terminal_font {
+                        println!("terminal-font: {f}");
+                    }
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(format!("show failed: {e}")),
+            }
+        }
+        "list" => match bt::list() {
+            Ok(names) => {
+                for n in names {
+                    println!("{n}");
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(format!("list failed: {e}")),
         },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+        "delete" => {
+            let Some(name) = args.get(1) else {
+                return usage();
+            };
+            match bt::delete(name) {
+                Ok(()) => {
+                    println!("deleted {name}");
+                    ExitCode::SUCCESS
                 }
+                Err(e) => fail(format!("delete failed: {e}")),
             }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
+        }
+        "render" => {
+            let Some(name) = args.get(1) else {
+                return usage();
+            };
+            match bt::load(name) {
+                Ok(t) => {
+                    print!("{}", bt::render_theme(&t));
+                    ExitCode::SUCCESS
                 }
+                Err(e) => fail(format!("render failed: {e}")),
             }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("themes: {}", store.theme_count());
-            println!("events: {}", store.event_count());
+        }
+        "make-font" => {
+            let (Some(name), Some(ttf)) = (args.get(1), args.get(2)) else {
+                return usage();
+            };
+            let size: u32 = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(16);
+            match bt::make_font(std::path::Path::new(ttf), name, size) {
+                Ok(p) => {
+                    println!("{}", p.display());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(format!("make-font failed: {e}")),
+            }
         }
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
