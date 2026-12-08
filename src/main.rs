@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-bootloader-theme — GRUB2 theme.txt manager.
 //!
 //! Commands:
