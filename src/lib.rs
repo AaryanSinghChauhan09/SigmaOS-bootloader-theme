@@ -338,7 +338,7 @@ mod tests {
 
     #[test]
     fn install_list_delete() {
-        let _g = ENV_LOCK.lock().unwrap();
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!(
             "sigmaos-theme-{}-{}",
             std::process::id(),
