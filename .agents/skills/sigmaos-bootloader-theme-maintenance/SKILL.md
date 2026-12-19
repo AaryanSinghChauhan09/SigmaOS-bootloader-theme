@@ -1,6 +1,6 @@
 ---
 name: sigmaos-bootloader-theme-maintenance
-description: Maintain SigmaOS-bootloader-theme (system): bootloader theme manager
+description: "Maintain SigmaOS-bootloader-theme (system): bootloader theme manager"
 ---
 
 # SigmaOS-bootloader-theme Maintenance & Parity Skill
