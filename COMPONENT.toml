@@ -7,7 +7,7 @@ description = "bootloader theme manager"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-bootloader-theme"]
 depends_on = []
 
 [maturity]
