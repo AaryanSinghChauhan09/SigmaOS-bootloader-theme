@@ -4,7 +4,7 @@ bootloader theme manager
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-bootloader-theme`
 - **Maturity:** Implemented
 - **Language:** rust
 
