@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-bootloader-theme` code, tests, manife
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "component" |
+| **Provides** | "sigmaos-bootloader-theme" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
