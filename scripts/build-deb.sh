@@ -61,7 +61,7 @@ trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "${STAGE}/DEBIAN" \
          "${STAGE}/usr/bin" \
          "${STAGE}/usr/share/doc/sigmaos-bootloader-theme"
-install -m 755 "target/${TARGET_SUBDIR}${PROFILE}/SigmaOS-bootloader-theme" \
+install -m 755 "target/${TARGET_SUBDIR}${PROFILE}/SigmaOS_bootloader_theme" \
         "${STAGE}/usr/bin/sigmaos-bootloader-theme"
 install -m 644 debian/copyright \
         "${STAGE}/usr/share/doc/sigmaos-bootloader-theme/copyright"
