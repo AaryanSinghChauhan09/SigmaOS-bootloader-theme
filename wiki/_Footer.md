@@ -1,0 +1,1 @@
+**SigmaOS-bootloader-theme** · [Repository](https://github.com/AaryanSinghChauhan09/SigmaOS-bootloader-theme) · [Issues](https://github.com/AaryanSinghChauhan09/SigmaOS-bootloader-theme/issues) · [SigmaOS Wiki](https://github.com/AaryanSinghChauhan09/SigmaOS/wiki)
