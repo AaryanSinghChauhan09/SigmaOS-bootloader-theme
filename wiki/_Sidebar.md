@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [bootloader-theme_Wiki](bootloader-theme_Wiki.md) — SigmaOS-bootloader-theme Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-bootloader-theme — Development Plan
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-SigmaOS-bootloader-theme — Regression Matrix
 - [SIGMAOS-BOOTLOADER-THEME_Wiki](SIGMAOS-BOOTLOADER-THEME_Wiki.md) — SigmaOS-SigmaOS-bootloader-theme Component Wiki
 
